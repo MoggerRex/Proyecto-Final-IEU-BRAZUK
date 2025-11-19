@@ -1,0 +1,37 @@
+en el <style>
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 8px; /* espacio entre nombre y foto */
+  font-weight: 600;
+  font-size: 16px;
+  color: #000; /* color por defecto, cambiará con JS para modo oscuro */
+}
+
+
+en el <header>
+  <!-- Contenedor del nombre y perfil -->
+  <div class="user-info">
+    <span id="nombreUsuario"></span>
+    <div class="profile-icon" id="profileIcon">👤</div>
+  </div>
+
+
+al inicio de <main>
+  <h2><span id="nombreUsuario"></span></h2>
+
+
+dentro de <script> en el boton modo claro
+const nombreUsuarioSpan = document.getElementById('nombreUsuario');
+
+
+dentro de <script> if(modooscuro)
+      nombreUsuarioSpan.style.color = '#fff'; // 👈 agrega esto
+
+else
+      nombreUsuarioSpan.style.color = '#000'; // 👈 y esto también
+
+
+all final del <script>
+const nombre = localStorage.getItem("nombreUsuario") || "Invitado";
+document.getElementById("nombreUsuario").textContent = `${nombre}`;

@@ -1,0 +1,11 @@
+const rol = localStorage.getItem("rolUsuario");
+
+if (rol === "admin") {
+   // poner foto de admin
+}
+else if (rol === "usuario") {
+   // foto de usuario normal
+}
+else if (rol === "invitado") {
+   // foto de invitado
+}

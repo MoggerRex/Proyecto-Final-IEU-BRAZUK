@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BRAZUK - Ver lo que se habló</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+/* Mantener todo el mismo CSS del otro archivo, nada cambia */
+* { margin:0; padding:0; box-sizing:border-box; font-family:Arial,sans-serif; }
+body { background-color:#fff; overflow-x:hidden; }
+header { background:#f4c52b; display:flex; align-items:center; justify-content:space-between; padding:0 20px; height:60px; border-bottom:2px solid #ccc; position:sticky; top:0; z-index:3; }
+.logo { display:flex; align-items:center; font-weight:bold; font-size:22px; cursor:pointer; line-height:1; padding-top:2px; }
+.menu-icon { font-size:22px; margin-right:10px; cursor:pointer; }
+.search-bar { display:flex; align-items:center; background:#dfffb2; border-radius:25px; padding:5px 15px; width:40%; }
+.search-bar input { border:none; outline:none; background:transparent; width:100%; padding:5px; font-size:16px; }
+.search-bar button { background:none; border:none; cursor:pointer; font-size:18px; }
+.profile-icon { border:2px solid #000; border-radius:50%; padding:6px; cursor:pointer; }
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 8px; /* espacio entre nombre y foto */
+  font-weight: 600;
+  font-size: 16px;
+  color: #000;
+}
+
+.profile-icon{
+  border:2px solid #000;
+  border-radius:50%;
+  padding:6px;      
+  cursor:pointer;
+  width:50px;       
+  height:50px;      
+  background-size: cover;
+  background-position: center;
+}
+
+
+.menu-lateral, .menu-derecha { position:fixed; top:0; height:100vh; background:#f4c52b; box-shadow:3px 0 14px rgba(0,0,0,0.15); padding-top:80px; display:flex; flex-direction:column; align-items:center; gap:12px; z-index:4; transition:transform 0.32s ease; min-width:180px; }
+.menu-lateral { left:0; transform:translateX(-100%); }
+.menu-lateral.abierto { transform:translateX(0); }
+.menu-derecha { right:0; transform:translateX(100%); }
+.menu-derecha.abierto { transform:translateX(0); }
+.menu-lateral button, .menu-derecha button { width:80%; background:#baf46a; border:none; border-radius:20px; padding:10px 12px; font-weight:600; cursor:pointer; }
+.menu-lateral button:hover, .menu-derecha button:hover { background:#a4e45a; }
+#pageContent { transition: transform 0.32s ease; will-change: transform; }
+main { width:90%; margin:25px auto; background:#baf46a; border-radius:25px; padding:30px; position:relative; }
+.post-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; position:relative; }
+.post-content-wrapper { display:flex; flex-direction:column; width:calc(100% - 170px); }
+.post-title-actions { display:flex; align-items:center; justify-content:space-between; }
+.post-header h1 { font-size:28px; margin:0; }
+.post-actions { display:flex; gap:10px; margin:0; }
+.post-actions button { background:transparent; border:2px solid #f4c52b; border-radius:8px; cursor:pointer; font-weight:bold; font-size:16px; display:flex; align-items:center; gap:5px; padding:6px 12px; transition:0.2s; }
+.post-actions button.active { background:#f4c52b; color:#000; border-color:#f4c52b; }
+.post-thumbnail { position:absolute; top:0; right:0; width:150px; border-radius:12px; overflow:hidden; border:2px solid #f4c52b; }
+.post-thumbnail img { width:100%; display:block; }
+.post-author { margin-top:10px; font-style:italic; color:#333; }
+.post-text {
+    margin-top:20px;
+    font-size:16px;
+    line-height:1.5;
+    max-height:120px;
+    overflow:hidden;
+    position:relative;
+    transition:max-height 0.4s ease;
+}
+
+.post-text.expanded {
+    max-height: none;  /* ← Se quita el límite */
+}
+
+.ver-mas-btn { display:inline-block; color:#000; font-weight:bold; cursor:pointer; margin-top:5px; transition:0.2s; }
+.ver-mas-btn:hover { color:#f4c52b; }
+.comentarios { margin-top:40px; display:flex; gap:20px; }
+.comments-container { flex:2; background:#baf46a; border-radius:15px; padding:15px; display:flex; flex-direction:column; }
+.comment { background:#dfffb2; border-radius:10px; padding:8px; margin-bottom:8px; }
+.otros-posts { flex:1; background:#baf46a; border-radius:15px; padding:15px; }
+.otros-posts h3 { font-size:18px; margin-bottom:10px; }
+.otros-posts .miniatura { border:2px solid #f4c52b; border-radius:12px; overflow:hidden; margin-bottom:12px; cursor:pointer; transition:transform 0.2s; background:#f4c52b; text-align:center; }
+.otros-posts .miniatura img { width:100%; display:block; }
+.otros-posts .miniatura span { display:block; font-weight:bold; margin-top:4px; font-size:14px; }
+.otros-posts .miniatura:hover { transform:scale(1.05); }
+@media (max-width: 900px){ .media-item{ width:45%; } }
+@media (max-width: 520px){ .media-item{ width:90%; } }
+@media (max-width: 767px) {
+  header {
+    flex-direction: column;
+    height: auto;
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .search-bar {
+    width: 100%;
+    margin-top: 5px;
+  }
+
+  main {
+    padding: 20px;
+  }
+
+  .post-header {
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .post-thumbnail {
+    position: static;
+    width: 100%;
+    max-width: 300px;
+    margin: 0 auto;
+  }
+
+  .post-title-actions {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .post-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .comentarios {
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .otros-posts .miniatura {
+    max-width: 300px;
+    margin: 0 auto 12px;
+  }
+
+  .menu-lateral,
+  .menu-derecha {
+    width: 100%;
+    min-width: unset;
+  }
+}
+</style>
+</head>
+
+<body>
+<div id="pageContent">
+<header>
+  <div class="logo"><span class="menu-icon">☰</span> BRAZUK</div>
+  <div class="search-bar"><input type="text" placeholder="Buscar..."><button>🔍</button></div>
+    <!-- Contenedor del nombre y perfil -->
+  <div class="user-info">
+    <span id="nombreUsuario"></span>
+    <div class="profile-icon" id="profileIcon">👤</div>
+  </div>
+</header>
+
+<main>
+  <h2><span id="nombreUsuario"></span></h2>
+  <div class="post-header">
+    <div class="post-content-wrapper">
+      <div class="post-title-actions">
+        <h1 id="postTitulo">Título del Post</h1>
+        <div class="post-actions">
+          <button id="likeBtn"><i class="fa-solid fa-thumbs-up"></i> Me gusta</button>
+          <button id="saveBtn"><i class="fa-solid fa-bookmark"></i> Guardar</button>
+           <button id="TamanoTexto"><i class="fa-solid fa-glass"></i> Hacer Zoom</button>
+                 <button id="Marcatexto"><i class="fa-solid fa-glass"></i> Resaltar</button>
+        </div>
+      </div>
+      <div class="post-author" id="postAutor">por Autor del Post</div>
+      <div class="post-text" id="postTexto"></div>
+      <span class="ver-mas-btn" id="verMasBtn">Ver más</span>
+    </div>
+
+    <div class="post-thumbnail" id="postThumbnail">
+      <img src="https://picsum.photos/300/200" alt="Miniatura Post">
+    </div>
+  </div>
+
+  <section class="comentarios">
+    <div class="comments-container" id="comentariosContainer">
+      <h3>Comentarios</h3>
+    </div>
+    <div class="otros-posts" id="otrosPostsContainer">
+      <h3>Otros posts recomendados</h3>
+    </div>
+  </section>
+</main>
+</div>
+
+<div class="menu-lateral" id="menuLateral">
+  <button onclick="location.href='Segundo avance_Ver historial.html'">Historial</button>
+  <button onclick="location.href='Segundo avance_Ver guardados.html'">Guardados</button>
+  <button onclick="location.href='Segundo avance_Ver me gustas.html'">Me gusta</button>
+</div>
+<div class="menu-derecha" id="menuPerfil">
+ <button onclick="location.href='Cuenta.html'">Cuenta</button>
+  <button onclick="location.href='Segundo avance_Usuario.html'">Ver mi foro</button>
+  <button onclick="location.href='Segundo avance_Solicitudes.html'">Solicitudes</button>
+  <button onclick="location.href='Segundo avance_Baneados.html'">Baneados</button>
+  <button onclick="location.href='Segundo Avance_Publicaciones baneadas.html'">Dadas de baja</button>
+  <button id="toggleAspecto">Aspecto: Cla/Osc</button>
+  <button onclick="location.href='BrazukaR.html'">Salir</button>
+</div>
+
+<script>
+// ===== MENÚS (REEMPLAZAR BLOQUE EXISTENTE) =====
+const menuLateral = document.getElementById('menuLateral');
+const menuPerfil  = document.getElementById('menuPerfil');
+const pageContent = document.getElementById('pageContent');
+const menuIcon    = document.querySelector('.menu-icon');
+const profileIcon = document.querySelector('.profile-icon');
+
+if (!menuLateral || !menuPerfil || !pageContent || !menuIcon || !profileIcon) {
+  // Si faltara algún elemento, no hacemos nada para evitar errores.
+  console.warn('Elementos de menú no encontrados - revisar IDs/clases');
+} else {
+  // Abrir/cerrar menú izquierdo
+  menuIcon.addEventListener('click', (e) => {
+    e.stopPropagation(); // evita que el click llegue al document
+    const abrir = !menuLateral.classList.contains('abierto');
+
+    if (abrir) {
+      menuLateral.classList.add('abierto');
+      menuPerfil.classList.remove('abierto');
+      pageContent.style.transform = "translateX(180px)";
+    } else {
+      menuLateral.classList.remove('abierto');
+      pageContent.style.transform = "translateX(0)";
+    }
+  });
+
+
+//FOTO DE PERFIL SEGÚN EL ROL
+
+const rol = localStorage.getItem("rolUsuario");
+
+const fotoUsuario = document.getElementById("fotoUsuario");
+
+const fotos = {
+  admin: "https://static.vecteezy.com/system/resources/previews/014/541/527/original/administrator-system-icon-simple-style-vector.jpg",
+  usuario: "https://i0.wp.com/icon-library.com/images/user-icon-png-transparent/user-icon-png-transparent-17.jpg",
+  invitado: "https://static.vecteezy.com/system/resources/previews/008/302/462/large_2x/eps10-grey-user-icon-or-logo-in-simple-flat-trendy-modern-style-isolated-on-white-background-free-vector.jpg"
+};
+
+
+// --- ÍCONO DE LA ESQUINA ---
+if (rol === "admin") {
+  profileIcon.textContent = ""; 
+  profileIcon.style.backgroundImage = `url('${fotos.admin}')`;
+}
+else if (rol === "usuario") {
+  profileIcon.textContent = "";
+  profileIcon.style.backgroundImage = `url('${fotos.usuario}')`;
+}
+else if (rol === "invitado") {
+  profileIcon.textContent = "";
+  profileIcon.style.backgroundImage = `url('${fotos.invitado}')`;
+}
+
+profileIcon.style.backgroundSize = "cover";
+profileIcon.style.backgroundPosition = "center";
+
+  // Abrir/cerrar menú derecho
+  profileIcon.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const abrir = !menuPerfil.classList.contains('abierto');
+
+    if (abrir) {
+      menuPerfil.classList.add('abierto');
+      menuLateral.classList.remove('abierto');
+      pageContent.style.transform = "translateX(-180px)";
+    } else {
+      menuPerfil.classList.remove('abierto');
+      pageContent.style.transform = "translateX(0)";
+    }
+  });
+
+  // Evitar que clicks DENTRO de los paneles lleguen al document y cierren los menús  
+  menuLateral.addEventListener('click', e => e.stopPropagation());
+  menuPerfil.addEventListener('click', e => e.stopPropagation());
+
+  // Click global: cerramos SOLO si el click ocurrió fuera de LOS DOS paneles y fuera de los botones
+  document.addEventListener('click', (e) => {
+    const clickEnMenuIzq = menuLateral.contains(e.target) || menuIcon.contains(e.target);
+    const clickEnMenuDer = menuPerfil.contains(e.target) || profileIcon.contains(e.target);
+
+    // Si el click NO fue ni en el menú ni en sus botones => cerrar todo y restaurar transform
+    if (!clickEnMenuIzq && !clickEnMenuDer) {
+      menuLateral.classList.remove('abierto');
+      menuPerfil.classList.remove('abierto');
+      pageContent.style.transform = "translateX(0)";
+    }
+    // Si el click fue dentro de un menú, NO hacer nada (por eso detenemos la propagación antes)
+  });
+
+  // Cerrar con ESC por accesibilidad
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      menuLateral.classList.remove('abierto');
+      menuPerfil.classList.remove('abierto');
+      pageContent.style.transform = "translateX(0)";
+    }
+  });
+}
+
+// ===== DATOS DEL POST =====
+let postsData = {
+  "1": { 
+    titulo:"Conversación pasada sobre fútbol", 
+    autor:"Usuario123", 
+    texto:"Hoy hablamos sobre los mejores goles de la temporada, estrategias y curiosidades del fútbol mundial. ".repeat(25), 
+    thumbnail:"https://www.eedeporte.com/wp-content/uploads/MINIBLOGS-6.png", 
+    comentarios:["¡Gran tema! ⚽","Me encantan estas discusiones.","Muy interesante, gracias por compartir.","Quiero ver más posts así."] 
+  },
+  "2": { 
+    titulo:"8 cosas que aprendimos de la Copa Mundial Qatar 2022", 
+    autor:"Kiko", 
+    texto:"Por primera vez en 90 años, la Copa Mundial de fútbol de la FIFA se disputó en un país árabe. Esta 22da Edición de la competencia deportiva más importante del mundo en Qatar, nos regaló algunas enseñanzas ".repeat(50), 
+    thumbnail:"https://clubculturaarabe.com/wp-content/uploads/2023/01/Qatar-2022-cover2.jpg", 
+    comentarios:["Excelente info!","el mundial en el que mesi se consagro como el goat","Seguiré al pendiante del 2026.","Gracias por la info!"] 
+  },
+  "3": { 
+    titulo:"De la ducha al Maracaná: la historia de “Brasil, decime qué se siente”, el himno del Mundial 2014", 
+    autor:"Jeronimo", 
+    texto:"Patricio Scordo, uno de los ideólogos del hit, le contó a TN los detalles detrás del tema que compuso un amigo suyo mientras se bañaba y que trascendió las fronteras del fútbol. ".repeat(25), 
+    thumbnail:"https://upload.wikimedia.org/wikipedia/commons/3/36/Argentinian_fans_in_Rio_de_Janeiro_05.jpg", 
+    comentarios:["Qué buena info!","Brasil siendo la burla","Que buenos tiempos","Argentinos ardidos"] 
+  }
+};
+
+// ===== PARAMETRO DE URL CAMBIADO =====
+let urlParams = new URLSearchParams(window.location.search);
+let postId = urlParams.get("Hablo") || localStorage.getItem("HabloId") || "1";
+let post = postsData[postId];
+
+// ===== ELEMENTOS =====
+const postTitulo = document.getElementById("postTitulo");
+const postAutor = document.getElementById("postAutor");
+const postTexto = document.getElementById("postTexto");
+const postThumbnail = document.getElementById("postThumbnail").querySelector("img");
+const comentariosContainer = document.getElementById("comentariosContainer");
+const otrosPostsContainer = document.getElementById("otrosPostsContainer");
+const likeBtn = document.getElementById('likeBtn');
+const saveBtn = document.getElementById('saveBtn');
+const HBtn= document.getElementById('TamanoTexto');
+const MarkBtn=document.getElementById('Marcatexto');
+const verMasBtn = document.getElementById("verMasBtn");
+
+// ===== LIKE & GUARDAR =====
+likeBtn.onclick = () => {
+  likeBtn.classList.toggle("active");
+  const liked = likeBtn.classList.contains("active");
+  localStorage.setItem(`like_mundial_${postId}`, liked);
+
+  if(liked){
+    // Guardar los datos completos del post
+    const postLike = {
+      id: postId,
+      url: window.location.href,
+      thumbnail: post.thumbnail,
+      titulo: post.titulo,
+      autor: post.autor,
+      tipo: 'mundial',  // tipo de post
+      timestamp: Date.now()
+    };
+    localStorage.setItem(`post_mundial_${postId}`, JSON.stringify(postLike));
+  } else {
+    // Si se quita el like, lo eliminamos del storage
+    localStorage.removeItem(`post_mundial_${postId}`);
+  }
+};
+
+saveBtn.onclick = () => {
+  saveBtn.classList.toggle("active");
+  const guardado = saveBtn.classList.contains("active");
+
+  // Guardar en localStorage usando el mismo patrón de mundiales
+  if (guardado) {
+    const postGuardado = {
+      id: postId,
+      url: window.location.href,
+      thumbnail: post.thumbnail,
+      titulo: post.titulo,
+      autor: post.autor,
+      texto: post.texto,
+      timestamp: Date.now()
+    };
+    localStorage.setItem(`post_mundial_${postId}`, JSON.stringify(postGuardado));
+  } else {
+    localStorage.removeItem(`post_mundial_${postId}`);
+  }
+
+  // Guardar el estado del botón también
+  localStorage.setItem(`save_Hablo_${postId}`, guardado);
+};
+
+
+// ===== Ver más / Ver menos =====
+verMasBtn.onclick = () => {
+    const expanded = postTexto.classList.toggle("expanded");
+    
+    if (expanded) {
+        // Expandir dinámicamente animado
+        postTexto.style.maxHeight = postTexto.scrollHeight + "px";
+        verMasBtn.textContent = "Ver menos";
+    } else {
+        // Volver al tamaño inicial
+        postTexto.style.maxHeight = "120px";
+        verMasBtn.textContent = "Ver más";
+    }
+};
+
+
+HBtn.onclick = () => {
+  HBtn.classList.toggle("active");
+
+  if (HBtn.classList.contains("active")) {
+    postTexto.style.fontSize = "45px";
+  } else {
+    postTexto.style.fontSize = "16px";
+  }
+
+  // Si está expandido, recalcular altura
+  if (postTexto.classList.contains("expanded")) {
+    postTexto.style.maxHeight = postTexto.scrollHeight + "px";
+  }
+};
+
+
+MarkBtn.onclick = () => {
+  MarkBtn.classList.toggle("active");
+  const Text = document.getElementById('postTexto');
+
+  if (MarkBtn.classList.contains("active")) {
+    Text.innerHTML = `<mark>${Text.textContent}</mark>`;
+  } else {
+    Text.innerHTML = Text.textContent; // quitar el resaltado
+  }
+};
+
+// ===== FUNCIONES =====
+// ===== FUNCION PARA AGREGAR AL HISTORIAL =====
+function agregarAlHistorial(postId, post) {
+  let historial = JSON.parse(localStorage.getItem('brazukHistorial') || '[]');
+
+  const identificador = window.location.pathname + "_Hablo_" + postId;
+
+  historial = historial.filter(p => p.key !== identificador);
+
+  historial.unshift({
+    key: identificador,
+    id: postId,
+    titulo: post.titulo,
+    autor: post.autor,
+    thumbnail: post.thumbnail,
+    url: window.location.pathname + "?Hablo=" + postId,
+    timestamp: Date.now()
+  });
+
+  localStorage.setItem('brazukHistorial', JSON.stringify(historial));
+}
+
+
+// ===== FUNCION CARGAR POST =====
+function cargarPost() {
+  postTitulo.textContent = post.titulo;
+  postAutor.textContent = "por " + post.autor;
+  postTexto.textContent = post.texto;
+  postThumbnail.src = post.thumbnail;
+
+  comentariosContainer.innerHTML = "<h3>Comentarios</h3>";
+  (post.comentarios || []).forEach(texto => {
+    const div = document.createElement('div');
+    div.className = 'comment';
+    div.textContent = texto;
+    comentariosContainer.appendChild(div);
+  });
+
+  otrosPostsContainer.innerHTML = "<h3>Otros posts recomendados</h3>";
+  for(let id in postsData){
+    if(id !== postId){
+      const miniatura = document.createElement('div');
+      miniatura.className = "miniatura";
+      const img = document.createElement('img');
+      img.src = postsData[id].thumbnail;
+      miniatura.appendChild(img);
+      const span = document.createElement('span');
+      span.textContent = postsData[id].titulo;
+      miniatura.appendChild(span);
+
+// ===== CARGAR OTROS POSTS =====
+miniatura.onclick = () => {
+    postId = id;
+    post = postsData[postId];
+    cargarPost();
+    localStorage.setItem("HabloId", postId);
+    window.scrollTo({ top:0, behavior:"smooth" });
+    const newUrl = window.location.pathname + "?Hablo=" + postId;
+    window.history.replaceState(null,"",newUrl);
+
+    // Guardar automáticamente en historial
+    agregarAlHistorial(postId, post);
+};
+
+      otrosPostsContainer.appendChild(miniatura);
+    }
+  }
+
+likeBtn.classList.toggle('active', localStorage.getItem(`like_Hablo_${postId}`) === "true");
+saveBtn.classList.toggle('active', localStorage.getItem(`save_Hablo_${postId}`) === "true");
+
+
+  // Guardar en historial al cargar el post
+  agregarAlHistorial(postId, post);
+}
+
+// ===== INICIALIZACIÓN =====
+cargarPost();
+
+// ===== LOGO =====
+document.querySelector('.logo').onclick = () => { window.location.href = "Segundo avance_Pagina Principal.html"; };
+// ===== Modo claro/oscuro global para todas las páginas =====
+(function(){
+  const menuPerfil = document.getElementById('menuPerfil');
+  if(!menuPerfil) return;
+
+  const btnModo = menuPerfil.querySelector('button:nth-child(6)');
+
+  function aplicarModo(modo){
+    const body = document.body;
+    const pageContent = document.getElementById('pageContent');
+    const header = document.querySelector('header');
+    const logo = document.querySelector('.logo');
+
+    const titulosSeccion = document.querySelectorAll('.content-section h2');
+    const controles = document.querySelectorAll('.ver-mas, .ver-menos');
+    const titulosMiniaturas = document.querySelectorAll('.media-item span');
+    const nombreUsuarioSpan = document.getElementById('nombreUsuario');
+
+    if(modo==='oscuro'){
+      body.style.background='#000';
+      if(pageContent) pageContent.style.background='#111';
+      header.style.background='#000';
+      if(logo) logo.style.color='#fff';
+      nombreUsuarioSpan.style.color = '#fff'; 
+
+      titulosSeccion.forEach(h2=>h2.style.color='#000');
+      controles.forEach(btn=>btn.style.color='#000');
+      titulosMiniaturas.forEach(span=>span.style.color='#000');
+    } else {
+      body.style.background='#fff';
+      if(pageContent) pageContent.style.background='#fff';
+      header.style.background='#f4c52b';
+      if(logo) logo.style.color='#000';
+      nombreUsuarioSpan.style.color = '#000';
+
+
+      titulosSeccion.forEach(h2=>h2.style.color='#000');
+      controles.forEach(btn=>btn.style.color='#000');
+      titulosMiniaturas.forEach(span=>span.style.color='#000');
+    }
+  }
+
+  // Aplicar modo guardado al cargar la página
+  let modoGuardado = localStorage.getItem('modoBrazuk') || 'claro';
+  aplicarModo(modoGuardado);
+
+  // Cambiar modo al hacer clic en el botón
+  btnModo.addEventListener('click', ()=>{
+    modoGuardado = (modoGuardado==='claro')?'oscuro':'claro';
+    localStorage.setItem('modoBrazuk', modoGuardado);
+    aplicarModo(modoGuardado);
+  });
+})();
+
+const nombre = localStorage.getItem("nombreUsuario") || "Invitado";
+document.getElementById("nombreUsuario").textContent = `${nombre}`;
+</script>
+</body>
+</html>

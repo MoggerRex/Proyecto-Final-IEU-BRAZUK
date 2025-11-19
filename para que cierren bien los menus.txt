@@ -1,0 +1,68 @@
+// ===== MENÚS (REEMPLAZAR BLOQUE EXISTENTE) =====
+const menuLateral = document.getElementById('menuLateral');
+const menuPerfil  = document.getElementById('menuPerfil');
+const pageContent = document.getElementById('pageContent');
+const menuIcon    = document.querySelector('.menu-icon');
+const profileIcon = document.querySelector('.profile-icon');
+
+if (!menuLateral || !menuPerfil || !pageContent || !menuIcon || !profileIcon) {
+  // Si faltara algún elemento, no hacemos nada para evitar errores.
+  console.warn('Elementos de menú no encontrados - revisar IDs/clases');
+} else {
+  // Abrir/cerrar menú izquierdo
+  menuIcon.addEventListener('click', (e) => {
+    e.stopPropagation(); // evita que el click llegue al document
+    const abrir = !menuLateral.classList.contains('abierto');
+
+    if (abrir) {
+      menuLateral.classList.add('abierto');
+      menuPerfil.classList.remove('abierto');
+      pageContent.style.transform = "translateX(180px)";
+    } else {
+      menuLateral.classList.remove('abierto');
+      pageContent.style.transform = "translateX(0)";
+    }
+  });
+
+  // Abrir/cerrar menú derecho
+  profileIcon.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const abrir = !menuPerfil.classList.contains('abierto');
+
+    if (abrir) {
+      menuPerfil.classList.add('abierto');
+      menuLateral.classList.remove('abierto');
+      pageContent.style.transform = "translateX(-180px)";
+    } else {
+      menuPerfil.classList.remove('abierto');
+      pageContent.style.transform = "translateX(0)";
+    }
+  });
+
+  // Evitar que clicks DENTRO de los paneles lleguen al document (asi no se cierra ni se resetea transform)
+  menuLateral.addEventListener('click', e => e.stopPropagation());
+  menuPerfil.addEventListener('click', e => e.stopPropagation());
+
+  // Click global: cerramos SOLO si el click ocurrió fuera de LOS DOS paneles y fuera de los botones
+  document.addEventListener('click', (e) => {
+    const clickEnMenuIzq = menuLateral.contains(e.target) || menuIcon.contains(e.target);
+    const clickEnMenuDer = menuPerfil.contains(e.target) || profileIcon.contains(e.target);
+
+    // Si el click NO fue ni en el menú ni en sus botones => cerrar todo y restaurar transform
+    if (!clickEnMenuIzq && !clickEnMenuDer) {
+      menuLateral.classList.remove('abierto');
+      menuPerfil.classList.remove('abierto');
+      pageContent.style.transform = "translateX(0)";
+    }
+    // Si el click fue dentro de un menú, NO hacer nada (por eso detenemos la propagación antes)
+  });
+
+  // Cerrar con ESC por accesibilidad
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      menuLateral.classList.remove('abierto');
+      menuPerfil.classList.remove('abierto');
+      pageContent.style.transform = "translateX(0)";
+    }
+  });
+}

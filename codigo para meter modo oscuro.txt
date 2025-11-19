@@ -1,0 +1,85 @@
+✅ 1. CSS necesario para soportar modo claro & oscuro
+
+Agrega estas reglas al final de tu <style>:
+
+/* ===== MODO OSCURO GENERAL ===== */
+body.modo-oscuro{
+  background:#111 !important;
+  color:#fff !important;
+}
+
+/* Header */
+body.modo-oscuro header{
+  background:#000 !important;
+  border-bottom-color:#444 !important;
+}
+
+/* Menús */
+body.modo-oscuro .menu-lateral,
+body.modo-oscuro .menu-derecha{
+  background:#222 !important;
+}
+
+body.modo-oscuro .menu-lateral button,
+body.modo-oscuro .menu-derecha button{
+  background:#444 !important;
+  color:#fff !important;
+  border:1px solid #666 !important;
+}
+body.modo-oscuro .menu-lateral button:hover,
+body.modo-oscuro .menu-derecha button:hover{
+  background:#555 !important;
+}
+
+/* Tarjetas */
+body.modo-oscuro .solicitud{
+  background:#333 !important;
+  border-color:#555 !important;
+  color:#fff;
+}
+
+/* Search bar */
+body.modo-oscuro .search-bar{
+  background:#333 !important;
+}
+body.modo-oscuro .search-bar input{
+  color:#fff !important;
+}
+
+✅ 2. Botón correcto en el HTML
+
+Ya lo tienes bien:
+
+<button id="toggleAspecto">Aspecto: Cla/Osc</button>
+
+
+✅ 3. JavaScript del modo oscuro (versión limpia y perfecta)
+
+Reemplaza todo tu bloque actual de // ===== Modo claro/oscuro ===== por este:
+
+// ===== Modo claro/oscuro =====
+const btnModo = document.getElementById('toggleAspecto');
+
+// Leer estado desde localStorage
+let modoOscuro = localStorage.getItem('modoBrazuk') === 'oscuro';
+
+// Activar/desactivar clase global
+function aplicarModo(activar){
+  modoOscuro = activar;
+
+  if(modoOscuro){
+    document.body.classList.add('modo-oscuro');
+    localStorage.setItem('modoBrazuk','oscuro');
+  } else {
+    document.body.classList.remove('modo-oscuro');
+    localStorage.setItem('modoBrazuk','claro');
+  }
+}
+
+// Aplicar al cargar la página
+aplicarModo(modoOscuro);
+
+// Cambiar al pulsar el botón
+btnModo.addEventListener('click', () => aplicarModo(!modoOscuro));
+
+
